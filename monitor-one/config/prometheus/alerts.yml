@@ -1,0 +1,98 @@
+groups:
+  - name: pod_alerts
+    interval: 30s
+    rules:
+      # Pod CPU使用率过高
+      - alert: PodHighCPUUsage
+        expr: |
+          rate(container_cpu_usage_seconds_total{container!="POD",container!=""}[5m]) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pod CPU使用率过高"
+          description: "Pod {{ $labels.pod }} ({{ $labels.namespace }}) CPU使用率超过80%，当前值: {{ $value | humanizePercentage }}"
+
+      # Pod 内存使用率过高
+      - alert: PodHighMemoryUsage
+        expr: |
+          (container_memory_working_set_bytes{container!="POD",container!=""} / container_spec_memory_limit_bytes) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pod 内存使用率过高"
+          description: "Pod {{ $labels.pod }} ({{ $labels.namespace }}) 内存使用率超过90%，当前值: {{ $value | humanizePercentage }}"
+
+      # Pod 频繁重启
+      - alert: PodCrashLooping
+        expr: |
+          rate(kube_pod_container_status_restarts_total[15m]) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Pod 频繁重启"
+          description: "Pod {{ $labels.pod }} ({{ $labels.namespace }}) 在15分钟内重启次数 > 0，当前重启次数: {{ $value }}"
+
+      # Pod 未就绪
+      - alert: PodNotReady
+        expr: |
+          kube_pod_status_phase{phase!="Running",phase!="Succeeded"} == 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pod 未就绪"
+          description: "Pod {{ $labels.pod }} ({{ $labels.namespace }}) 状态为 {{ $labels.phase }}，已持续10分钟"
+
+  - name: service_alerts
+    interval: 30s
+    rules:
+      # Service 高错误率
+      - alert: ServiceHighErrorRate
+        expr: |
+          rate(nginx_http_requests_total{status=~"5.."}[5m]) / rate(nginx_http_requests_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Service 错误率过高"
+          description: "Service {{ $labels.service }} 5xx错误率超过5%，当前值: {{ $value | humanizePercentage }}"
+
+      # Service 高延迟
+      - alert: ServiceHighLatency
+        expr: |
+          histogram_quantile(0.99, rate(nginx_http_request_duration_seconds_bucket[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Service 延迟过高"
+          description: "Service {{ $labels.service }} P99延迟超过1秒，当前值: {{ $value }}s"
+
+  - name: network_alerts
+    interval: 30s
+    rules:
+      # 网络丢包率高
+      - alert: NetworkHighPacketLoss
+        expr: |
+          rate(node_network_receive_drop_total[5m]) / rate(node_network_receive_packets_total[5m]) > 0.01
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "网络丢包率过高"
+          description: "节点 {{ $labels.instance }} 网络丢包率超过1%，当前值: {{ $value | humanizePercentage }}"
+
+      # 网络错误率高
+      - alert: NetworkHighErrorRate
+        expr: |
+          rate(node_network_receive_errs_total[5m]) / rate(node_network_receive_packets_total[5m]) > 0.01
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "网络错误率过高"
+          description: "节点 {{ $labels.instance }} 网络错误率超过1%，当前值: {{ $value | humanizePercentage }}"
+

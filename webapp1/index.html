@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebApp Node 1</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        .container {
+            text-align: center;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            max-width: 700px;
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .node-id {
+            font-size: 1.5em;
+            color: #ffd700;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        .info {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .info-item {
+            margin: 10px 0;
+            font-size: 1.1em;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #ff6b6b;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .esb-stats {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .esb-count {
+            font-size: 2.5em;
+            color: #ffd700;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .esb-message {
+            font-size: 1.2em;
+            margin: 10px 0;
+        }
+
+        .refresh-btn {
+            background: #4ade80;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 1em;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        .refresh-btn:hover {
+            background: #22c55e;
+        }
+
+        .loading {
+            opacity: 0.6;
+        }
+
+        .error {
+            color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.2);
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🚀 WebApp Node 1</h1>
+        <div class="node-id">节点编号: 1</div>
+        <div class="info">
+            <div class="info-item"><strong>应用类型:</strong> WebApp</div>
+            <div class="info-item"><strong>端口:</strong> 8080</div>
+            <div class="info-item"><strong>状态:</strong> <span style="color: #4ade80;">运行中</span></div>
+            <div class="info-item"><strong>资源配置:</strong> 2核 CPU / 4GB 内存</div>
+        </div>
+        <div class="badge">通过 Nginx 负载均衡器访问</div>
+
+        <!-- ESB访问统计 -->
+        <div class="esb-stats">
+            <h3>🔌 ESB访问统计</h3>
+            <div id="esb-count" class="esb-count">加载中...</div>
+            <div id="esb-message" class="esb-message">正在连接ESB服务...</div>
+            <button class="refresh-btn" onclick="callESB()">刷新统计</button>
+        </div>
+
+        <div style="margin-top: 30px; font-size: 0.9em; opacity: 0.8;">
+            <p>这是 WebApp 集群的第一个节点</p>
+            <p>当前时间: <span id="time"></span></p>
+        </div>
+    </div>
+    <script>
+        // ESB服务地址（通过负载均衡器代理）
+        // 如果通过负载均衡器访问，使用相对路径；如果直接访问，使用完整路径
+        const ESB_SERVICE = window.location.origin + '/api/esb';
+
+        // 调用ESB服务
+        async function callESB() {
+            const countEl = document.getElementById('esb-count');
+            const messageEl = document.getElementById('esb-message');
+
+            try {
+                countEl.textContent = '加载中...';
+                countEl.classList.add('loading');
+                messageEl.textContent = '正在连接ESB服务...';
+
+                // 先增加计数
+                // ESB_SERVICE已经是 '/api/esb'，ESB的路径是 '/api/counter'
+                // 所以调用 '/api/esb/counter'，会被rewrite为 '/api/counter'
+                const incrementResponse = await fetch(`${ESB_SERVICE}/counter`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!incrementResponse.ok) {
+                    throw new Error(`HTTP错误: ${incrementResponse.status}`);
+                }
+
+                const incrementData = await incrementResponse.json();
+
+                // 获取统计信息
+                const statsResponse = await fetch(`${ESB_SERVICE}/stats`);
+                const statsData = await statsResponse.json();
+
+                // 更新显示
+                countEl.textContent = `第 ${incrementData.count} 次`;
+                countEl.classList.remove('loading');
+                messageEl.textContent = `✅ 成功访问ESB服务！总访问次数: ${statsData.totalVisits}`;
+                messageEl.className = 'esb-message';
+
+            } catch (error) {
+                countEl.textContent = '错误';
+                countEl.classList.remove('loading');
+                messageEl.innerHTML = `<div class="error">❌ 无法连接ESB服务: ${error.message}</div>`;
+                console.error('ESB调用错误:', error);
+            }
+        }
+
+        // 页面加载时自动调用
+        window.addEventListener('load', () => {
+            callESB();
+            // 每30秒自动刷新
+            setInterval(callESB, 30000);
+        });
+
+        // 更新时间
+        function updateTime() {
+            document.getElementById('time').textContent = new Date().toLocaleString('zh-CN');
+        }
+        updateTime();
+        setInterval(updateTime, 1000);
+    </script>
+</body>
+
+</html>

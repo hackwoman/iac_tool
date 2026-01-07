@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESB Node 1 - 访问计数服务</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        .container {
+            text-align: center;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            max-width: 700px;
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .node-id {
+            font-size: 1.5em;
+            color: #ffd700;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        .info {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .info-item {
+            margin: 10px 0;
+            font-size: 1.1em;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #ff9a56;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .esb-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        .counter-display {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .counter-value {
+            font-size: 4em;
+            color: #ffd700;
+            font-weight: bold;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .api-info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: left;
+            font-size: 0.9em;
+        }
+
+        .api-endpoint {
+            margin: 5px 0;
+            font-family: monospace;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="esb-icon">🔌</div>
+        <h1>ESB Node 1</h1>
+        <div class="node-id">节点编号: 1</div>
+        <div class="info">
+            <div class="info-item"><strong>应用类型:</strong> ESB (Enterprise Service Bus)</div>
+            <div class="info-item"><strong>端口:</strong> 9090</div>
+            <div class="info-item"><strong>状态:</strong> <span style="color: #4ade80;">运行中</span></div>
+            <div class="info-item"><strong>资源配置:</strong> 2核 CPU / 4GB 内存</div>
+        </div>
+        <div class="badge">访问计数统计服务</div>
+
+        <!-- 访问计数显示 -->
+        <div class="counter-display">
+            <h3>📊 总访问次数</h3>
+            <div id="counter-value" class="counter-value">加载中...</div>
+            <p id="counter-message">正在获取统计数据...</p>
+            <button onclick="refreshCounter()"
+                style="background: #4ade80; color: white; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; margin-top: 10px;">
+                刷新统计
+            </button>
+        </div>
+
+        <!-- API信息 -->
+        <div class="api-info">
+            <strong>🔗 API端点:</strong>
+            <div class="api-endpoint">GET /api/counter - 获取当前计数</div>
+            <div class="api-endpoint">POST /api/counter - 增加计数</div>
+            <div class="api-endpoint">GET /api/stats - 获取统计信息</div>
+        </div>
+
+        <div style="margin-top: 30px; font-size: 0.9em; opacity: 0.8;">
+            <p>企业服务总线节点 - 提供访问计数统计服务</p>
+            <p>当前时间: <span id="time"></span></p>
+        </div>
+    </div>
+    <script>
+        // 获取计数
+        async function refreshCounter() {
+            const valueEl = document.getElementById('counter-value');
+            const messageEl = document.getElementById('counter-message');
+
+            try {
+                valueEl.textContent = '加载中...';
+                messageEl.textContent = '正在获取统计数据...';
+
+                const response = await fetch('/api/stats');
+                if (!response.ok) {
+                    throw new Error(`HTTP错误: ${response.status}`);
+                }
+
+                const data = await response.json();
+                valueEl.textContent = data.totalVisits || 0;
+                messageEl.textContent = `✅ 服务正常运行 | 最后更新: ${new Date(data.timestamp).toLocaleString('zh-CN')}`;
+
+            } catch (error) {
+                valueEl.textContent = '错误';
+                messageEl.textContent = `❌ 无法获取统计数据: ${error.message}`;
+                console.error('获取计数错误:', error);
+            }
+        }
+
+        // 页面加载时自动刷新
+        window.addEventListener('load', () => {
+            refreshCounter();
+            // 每10秒自动刷新
+            setInterval(refreshCounter, 10000);
+        });
+
+        // 更新时间
+        function updateTime() {
+            document.getElementById('time').textContent = new Date().toLocaleString('zh-CN');
+        }
+        updateTime();
+        setInterval(updateTime, 1000);
+    </script>
+</body>
+
+</html>

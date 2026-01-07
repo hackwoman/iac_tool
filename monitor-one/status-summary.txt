@@ -1,0 +1,15 @@
+📊 监控组件部署状态
+
+✅ 已部署：
+1. Prometheus - 运行中
+   Pod: prometheus-6b8786c44-vbvg6
+   Service: prometheus-service (9090)
+
+2. kube-state-metrics - 运行中
+   Pod: kube-state-metrics-99545595d-rgnmc
+   Service: kube-state-metrics (8080, 8081)
+
+❌ 未部署：
+1. SmartGate - 配置中 enable_smartgate = false
+2. node-exporter - 配置中 enable_node_exporter = false
+

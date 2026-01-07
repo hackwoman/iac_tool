@@ -1,0 +1,105 @@
+# Sealos平台IaC配置示例
+# 复制此文件为 terraform.tfvars 并修改相应配置
+
+# Kubernetes配置
+kubeconfig_path    = "~/.kube/config"
+kubeconfig_context = ""
+namespace          = "default"
+
+# 是否启用监控
+enable_monitoring = false
+
+# 应用配置示例
+applications = [
+  {
+    name           = "web-app"
+    image          = "nginx:latest"
+    replicas       = 2
+    cpu_request    = "100m"
+    cpu_limit      = "500m"
+    memory_request = "128Mi"
+    memory_limit   = "512Mi"
+    ports = [
+      {
+        container_port = 80
+        protocol       = "TCP"
+        name           = "http"
+      }
+    ]
+    env_vars = {
+      ENV = "production"
+    }
+    enable_ingress = true
+    ingress_host   = "web-app.example.com"
+    volume_mounts = []
+  },
+  {
+    name           = "api-server"
+    image          = "node:18-alpine"
+    replicas       = 3
+    cpu_request    = "200m"
+    cpu_limit      = "1000m"
+    memory_request = "256Mi"
+    memory_limit   = "1Gi"
+    ports = [
+      {
+        container_port = 3000
+        protocol       = "TCP"
+        name           = "http"
+      }
+    ]
+    env_vars = {
+      NODE_ENV = "production"
+      PORT     = "3000"
+    }
+    enable_ingress = true
+    ingress_host   = "api.example.com"
+    volume_mounts = [
+      {
+        name       = "app-data"
+        mount_path = "/app/data"
+      }
+    ]
+  }
+]
+
+# 存储卷配置示例
+storage_volumes = [
+  {
+    name          = "app-data"
+    size          = "10Gi"
+    storage_class = "sealos-storage"
+    access_mode   = "ReadWriteOnce"
+    volume_type   = "pvc"
+  },
+  {
+    name          = "shared-storage"
+    size          = "50Gi"
+    storage_class = "sealos-storage"
+    access_mode   = "ReadWriteMany"
+    volume_type   = "pvc"
+  }
+]
+
+# Ingress规则配置示例
+ingress_rules = [
+  {
+    name        = "web-app-ingress"
+    host        = "web-app.example.com"
+    path        = "/"
+    service     = "web-app-svc"
+    port        = 80
+    tls_enabled = true
+    tls_secret  = "web-app-tls"
+  },
+  {
+    name        = "api-ingress"
+    host        = "api.example.com"
+    path        = "/"
+    service     = "api-server-svc"
+    port        = 3000
+    tls_enabled = true
+    tls_secret  = "api-tls"
+  }
+]
+
